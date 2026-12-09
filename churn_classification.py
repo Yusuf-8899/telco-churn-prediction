@@ -136,3 +136,65 @@ def get_models():
         "Logistic Regression": (LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
                                 {"clf__C": [0.01, 0.1, 1, 10],
                                  "clf__l1_ratio": [0, 1],  # 0 = L2 (ridge), 1 = L1 (lasso)
+                                 "clf__solver": ["liblinear"],
+                                 "clf__class_weight": [None, "balanced"]}),
+        "Random Forest": (RandomForestClassifier(random_state=RANDOM_STATE, n_jobs=-1),
+                          {"clf__n_estimators": [200, 400],
+                           "clf__max_depth": [6, 10, None],
+                           "clf__min_samples_leaf": [1, 5, 10],
+                           "clf__class_weight": [None, "balanced"]}),
+    }
+
+
+def evaluate(name, setting, model, X_test, y_test):
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+    return {"Model": name, "Setting": setting,
+            "Accuracy": accuracy_score(y_test, y_pred),
+            "Precision": precision_score(y_test, y_pred),
+            "Recall": recall_score(y_test, y_pred),
+            "F1": f1_score(y_test, y_pred),
+            "ROC_AUC": roc_auc_score(y_test, y_prob)}
+
+
+def main(data_path):
+    os.makedirs(RES_DIR, exist_ok=True)
+    df = load_data(data_path)
+    eda(df)
+
+    X, y, num_cols, cat_cols = prepare_features(df)
+    # Stratified split keeps the 73/27 class ratio in both sets
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, stratify=y, random_state=RANDOM_STATE)
+    print(f"\nTrain: {X_train.shape}, Test: {X_test.shape}")
+
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    results, tuned_models, best_params = [], {}, {}
+
+    for name, (estimator, grid) in get_models().items():
+        pipe = Pipeline([("prep", build_preprocessor(num_cols, cat_cols)), ("clf", estimator)])
+
+        # Setting 1: default hyperparameters
+        pipe.fit(X_train, y_train)
+        results.append(evaluate(name, "Baseline (default)", pipe, X_test, y_test))
+
+        # Setting 2: GridSearchCV, optimising F1 (minority class focus)
+        search = GridSearchCV(pipe, grid, scoring="f1", cv=cv, n_jobs=-1)
+        search.fit(X_train, y_train)
+        print(f"\n{name} best params: {search.best_params_}  CV F1={search.best_score_:.3f}")
+        best_params[name] = {**search.best_params_, "cv_f1": round(search.best_score_, 4)}
+        tuned_models[name] = search.best_estimator_
+        results.append(evaluate(name, "Tuned (GridSearchCV)", search.best_estimator_, X_test, y_test))
+
+    res = pd.DataFrame(results).round(4)
+    res.to_csv(f"{RES_DIR}/results.csv", index=False)
+    pd.DataFrame(best_params).T.to_csv(f"{RES_DIR}/best_params.csv")
+    print("\n", res.to_string(index=False))
+
+    # Confusion matrices for tuned models
+    for ax, (name, model) in zip(axes, tuned_models.items()):
+        cm = confusion_matrix(y_test, model.predict(X_test))
+        ConfusionMatrixDisplay(cm, display_labels=["No churn", "Churn"]).plot(
+            ax=ax, cmap="Blues", colorbar=False)
+        ax.set_title(f"{name} (tuned)")
+    plt.tight_layout(); plt.savefig(f"{FIG_DIR}/06_confusion_matrices.png", dpi=120); plt.close()

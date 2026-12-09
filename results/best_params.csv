@@ -1,0 +1,4 @@
+,clf__n_neighbors,clf__p,clf__weights,cv_f1,clf__C,clf__class_weight,clf__l1_ratio,clf__solver,clf__max_depth,clf__min_samples_leaf,clf__n_estimators
+KNN,51,1,uniform,0.6045,,,,,,,
+Logistic Regression,,,,0.6304,10,balanced,1,liblinear,,,
+Random Forest,,,,0.6402,,balanced,,,,10,400

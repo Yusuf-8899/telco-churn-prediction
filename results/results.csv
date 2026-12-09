@@ -1,0 +1,7 @@
+Model,Setting,Accuracy,Precision,Recall,F1,ROC_AUC
+KNN,Baseline (default),0.7658,0.5662,0.4946,0.528,0.7749
+KNN,Tuned (GridSearchCV),0.7943,0.6239,0.5618,0.5912,0.8269
+Logistic Regression,Baseline (default),0.8036,0.6622,0.5269,0.5868,0.8403
+Logistic Regression,Tuned (GridSearchCV),0.7395,0.5052,0.7823,0.6139,0.8398
+Random Forest,Baseline (default),0.7758,0.6022,0.4516,0.5161,0.8139
+Random Forest,Tuned (GridSearchCV),0.758,0.5294,0.7742,0.6288,0.8421
