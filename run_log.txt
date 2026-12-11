@@ -1,0 +1,141 @@
+Missing TotalCharges: 11
+
+Shape: (7021, 20)
+
+Class distribution:
+ Churn
+No     0.736
+Yes    0.264
+Name: proportion, dtype: float64
+
+Numeric summary:
+         tenure  MonthlyCharges  TotalCharges
+count  7021.00         7021.00       7021.00
+mean     32.47           64.85       2286.77
+std      24.53           30.07       2266.86
+min       0.00           18.25          0.00
+25%       9.00           35.75        403.35
+50%      29.00           70.40       1400.55
+75%      55.00           89.90       3801.70
+max      72.00          118.75       8684.80
+
+Churn rate by Contract:
+ Contract
+Month-to-month    0.426
+One year          0.113
+Two year          0.028
+Name: Churn, dtype: float64
+
+Churn rate by InternetService:
+ InternetService
+Fiber optic    0.418
+DSL            0.189
+No             0.072
+Name: Churn, dtype: float64
+
+Churn rate by PaymentMethod:
+ PaymentMethod
+Electronic check             0.451
+Mailed check                 0.189
+Bank transfer (automatic)    0.167
+Credit card (automatic)      0.152
+Name: Churn, dtype: float64
+
+Churn rate by TechSupport:
+ TechSupport
+No                     0.415
+Yes                    0.152
+No internet service    0.072
+Name: Churn, dtype: float64
+
+Churn rate by OnlineSecurity:
+ OnlineSecurity
+No                     0.416
+Yes                    0.146
+No internet service    0.072
+Name: Churn, dtype: float64
+
+Churn rate by PaperlessBilling:
+ PaperlessBilling
+Yes    0.334
+No     0.163
+Name: Churn, dtype: float64
+
+Churn rate by SeniorCitizen:
+ SeniorCitizen
+Yes    0.416
+No     0.235
+Name: Churn, dtype: float64
+
+Churn rate by Dependents:
+ Dependents
+No     0.312
+Yes    0.155
+Name: Churn, dtype: float64
+
+Churn rate by gender:
+ gender
+Female    0.268
+Male      0.261
+Name: Churn, dtype: float64
+
+Correlation:
+                 tenure  MonthlyCharges  TotalCharges  Churn
+tenure            1.00            0.25          0.83  -0.35
+MonthlyCharges    0.25            1.00          0.65   0.19
+TotalCharges      0.83            0.65          1.00  -0.20
+Churn            -0.35            0.19         -0.20   1.00
+
+Train: (5616, 20), Test: (1405, 20)
+
+KNN best params: {'clf__n_neighbors': 51, 'clf__p': 1, 'clf__weights': 'uniform'}  CV F1=0.605
+
+Logistic Regression best params: {'clf__C': 10, 'clf__class_weight': 'balanced', 'clf__l1_ratio': 1, 'clf__solver': 'liblinear'}  CV F1=0.630
+
+Random Forest best params: {'clf__class_weight': 'balanced', 'clf__max_depth': None, 'clf__min_samples_leaf': 10, 'clf__n_estimators': 400}  CV F1=0.640
+
+               Model              Setting  Accuracy  Precision  Recall     F1  ROC_AUC
+                KNN   Baseline (default)    0.7658     0.5662  0.4946 0.5280   0.7749
+                KNN Tuned (GridSearchCV)    0.7943     0.6239  0.5618 0.5912   0.8269
+Logistic Regression   Baseline (default)    0.8036     0.6622  0.5269 0.5868   0.8403
+Logistic Regression Tuned (GridSearchCV)    0.7395     0.5052  0.7823 0.6139   0.8398
+      Random Forest   Baseline (default)    0.7758     0.6022  0.4516 0.5161   0.8139
+      Random Forest Tuned (GridSearchCV)    0.7580     0.5294  0.7742 0.6288   0.8421
+
+Top RF features:
+ cat__Contract_Month-to-month           0.1568
+num__tenure                            0.1189
+num__TotalCharges                      0.0969
+cat__OnlineSecurity_No                 0.0708
+cat__Contract_Two year                 0.0696
+num__MonthlyCharges                    0.0627
+cat__InternetService_Fiber optic       0.0604
+cat__TechSupport_No                    0.0588
+cat__PaymentMethod_Electronic check    0.0356
+cat__Contract_One year                 0.0247
+cat__OnlineBackup_No                   0.0176
+cat__InternetService_DSL               0.0174
+num__NumServices                       0.0152
+cat__OnlineSecurity_Yes                0.0129
+cat__PaperlessBilling_Yes              0.0115
+dtype: float64
+
+Largest LR coefficients:
+ OnlineBackup_No internet service   -1.605
+InternetService_DSL                -1.386
+MonthlyCharges                     -1.343
+Contract_Two year                  -1.333
+tenure                             -1.329
+TotalCharges                        0.656
+Contract_One year                  -0.581
+InternetService_Fiber optic         0.527
+NumServices                         0.484
+StreamingTV_No internet service    -0.463
+dtype: float64
+
+Group metrics for Random Forest:
+     Attribute  Group    n  Recall  Precision
+       gender   Male  734   0.780      0.502
+       gender Female  671   0.768      0.559
+SeniorCitizen    Yes  229   0.899      0.563
+SeniorCitizen     No 1176   0.735      0.517

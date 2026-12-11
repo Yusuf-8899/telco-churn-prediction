@@ -1,0 +1,5 @@
+Attribute,Group,n,Recall,Precision
+gender,Male,734,0.78,0.502
+gender,Female,671,0.768,0.559
+SeniorCitizen,Yes,229,0.899,0.563
+SeniorCitizen,No,1176,0.735,0.517

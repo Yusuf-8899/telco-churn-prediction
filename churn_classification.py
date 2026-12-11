@@ -30,6 +30,7 @@ RANDOM_STATE = 42
 FIG_DIR = "figures"
 RES_DIR = "results"
 plt.rcParams.update({"font.size": 11})
+CHURN_COLOURS = {"No": "#1f77b4", "Yes": "#ff7f0e"}  # blue / orange, colour-blind safe
 
 
 # ----------------------------------------------------------------------------
@@ -58,6 +59,8 @@ def eda(df):
     print("\nNumeric summary:\n", df.describe().round(2))
 
     # Class distribution
+    plt.figure(figsize=(5, 4))
+    ax = sns.countplot(x="Churn", data=df, hue="Churn", palette=CHURN_COLOURS, legend=False)
     for p in ax.patches:
         ax.annotate(f"{int(p.get_height())}", (p.get_x() + p.get_width() / 2, p.get_height()),
                     ha="center", va="bottom")
@@ -66,17 +69,21 @@ def eda(df):
 
     # Numeric features by churn
     num_cols = ["tenure", "MonthlyCharges", "TotalCharges"]
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.8))
     for ax, col in zip(axes, num_cols):
         sns.histplot(data=df, x=col, hue="Churn", kde=True, stat="density",
+                     common_norm=False, ax=ax, palette=CHURN_COLOURS)
         ax.set_title(f"{col} by churn")
     plt.tight_layout(); plt.savefig(f"{FIG_DIR}/02_numeric_distributions.png", dpi=120); plt.close()
 
     # Churn rate by key categorical features
     cat_cols = ["Contract", "InternetService", "PaymentMethod", "TechSupport",
                 "OnlineSecurity", "PaperlessBilling", "SeniorCitizen", "Dependents", "gender"]
+    fig, axes = plt.subplots(3, 3, figsize=(13, 11))
     for ax, col in zip(axes.ravel(), cat_cols):
         rate = (df.groupby(col)["Churn"].apply(lambda s: (s == "Yes").mean())
                 .sort_values(ascending=False))
+        sns.barplot(x=rate.index, y=rate.values, ax=ax, color=CHURN_COLOURS["No"])
         ax.set_title(f"Churn rate by {col}"); ax.set_ylabel("Churn rate"); ax.set_xlabel("")
         ax.tick_params(axis="x", rotation=20)
         print(f"\nChurn rate by {col}:\n", rate.round(3))
@@ -85,13 +92,16 @@ def eda(df):
     # Correlation heatmap of numeric features + target
     corr_df = df[num_cols].copy()
     corr_df["Churn"] = (df["Churn"] == "Yes").astype(int)
+    plt.figure(figsize=(5, 4))
     sns.heatmap(corr_df.corr(), annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1)
     plt.title("Correlation matrix")
     plt.tight_layout(); plt.savefig(f"{FIG_DIR}/04_correlation.png", dpi=120); plt.close()
     print("\nCorrelation:\n", corr_df.corr().round(2))
 
     # Tenure vs monthly charges
+    plt.figure(figsize=(6, 4))
     sns.scatterplot(data=df, x="tenure", y="MonthlyCharges", hue="Churn",
+                    alpha=0.4, s=12, palette=CHURN_COLOURS)
     plt.title("Tenure vs MonthlyCharges")
     plt.tight_layout(); plt.savefig(f"{FIG_DIR}/05_tenure_vs_monthly.png", dpi=120); plt.close()
 
@@ -192,9 +202,64 @@ def main(data_path):
     print("\n", res.to_string(index=False))
 
     # Confusion matrices for tuned models
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.8))
     for ax, (name, model) in zip(axes, tuned_models.items()):
         cm = confusion_matrix(y_test, model.predict(X_test))
         ConfusionMatrixDisplay(cm, display_labels=["No churn", "Churn"]).plot(
             ax=ax, cmap="Blues", colorbar=False)
         ax.set_title(f"{name} (tuned)")
     plt.tight_layout(); plt.savefig(f"{FIG_DIR}/06_confusion_matrices.png", dpi=120); plt.close()
+
+    # ROC curves for tuned models
+    plt.figure(figsize=(6, 5))
+    for name, model in tuned_models.items():
+        fpr, tpr, _ = roc_curve(y_test, model.predict_proba(X_test)[:, 1])
+        auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])
+        plt.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+    plt.plot([0, 1], [0, 1], "k--", lw=1)
+    plt.xlabel("False positive rate"); plt.ylabel("True positive rate")
+    plt.title("ROC curves (tuned models)"); plt.legend()
+    plt.tight_layout(); plt.savefig(f"{FIG_DIR}/07_roc_curves.png", dpi=120); plt.close()
+
+    # Baseline vs tuned F1 comparison
+    plt.figure(figsize=(7, 4))
+    sns.barplot(data=res, x="Model", y="F1", hue="Setting", palette=["#aec7e8", "#1f77b4"])
+    plt.ylim(0, 1); plt.title("F1-score: baseline vs tuned")
+    plt.tight_layout(); plt.savefig(f"{FIG_DIR}/08_f1_comparison.png", dpi=120); plt.close()
+
+    # Random Forest feature importance
+    rf = tuned_models["Random Forest"]
+    feat_names = rf.named_steps["prep"].get_feature_names_out()
+    imp = pd.Series(rf.named_steps["clf"].feature_importances_, index=feat_names)
+    imp = imp.sort_values(ascending=False).head(15)
+    plt.figure(figsize=(7, 5))
+    sns.barplot(x=imp.values, y=[n.split("__")[1] for n in imp.index], color=CHURN_COLOURS["No"])
+    plt.title("Top 15 feature importances (Random Forest)")
+    plt.tight_layout(); plt.savefig(f"{FIG_DIR}/09_rf_feature_importance.png", dpi=120); plt.close()
+    print("\nTop RF features:\n", imp.round(4))
+
+    # Logistic Regression coefficients (interpretability)
+    lr = tuned_models["Logistic Regression"]
+    coefs = pd.Series(lr.named_steps["clf"].coef_[0],
+                      index=[n.split("__")[1] for n in lr.named_steps["prep"].get_feature_names_out()])
+    print("\nLargest LR coefficients:\n", coefs.reindex(coefs.abs().sort_values(ascending=False).index).head(10).round(3))
+
+    # Fairness check: recall of best model across gender and senior citizen groups
+    best_name = res[res.Setting.str.startswith("Tuned")].sort_values("F1", ascending=False).iloc[0]["Model"]
+    pred = tuned_models[best_name].predict(X_test)
+    rows = []
+    for col in ["gender", "SeniorCitizen"]:
+        for g in X_test[col].unique():
+            m = (X_test[col] == g).values
+            rows.append({"Attribute": col, "Group": g, "n": int(m.sum()),
+                         "Recall": round(recall_score(y_test[m], pred[m]), 3),
+                         "Precision": round(precision_score(y_test[m], pred[m]), 3)})
+    fair = pd.DataFrame(rows)
+    fair.to_csv(f"{RES_DIR}/fairness_{best_name.replace(' ', '_')}.csv", index=False)
+    print(f"\nGroup metrics for {best_name}:\n", fair.to_string(index=False))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", default="WA_Fn-UseC_-Telco-Customer-Churn.csv")
+    main(parser.parse_args().data)
