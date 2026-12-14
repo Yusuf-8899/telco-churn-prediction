@@ -1,10 +1,6 @@
 """
 CM2604 Machine Learning Coursework - Telco Customer Churn
 Binary classification with KNN, Logistic Regression and Random Forest.
-
-Usage:
-    python churn_classification.py --data WA_Fn-UseC_-Telco-Customer-Churn.csv
-Outputs figures to ./figures and result tables to ./results
 """
 import argparse
 import os
