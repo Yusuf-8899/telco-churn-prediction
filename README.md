@@ -1,4 +1,4 @@
-# CM2604 Machine Learning Coursework â€“ Telco Customer Churn
+# CM2604 Machine Learning Coursework - Telco Customer Churn
 
 Binary classification of customer churn using KNN, Logistic Regression and Random Forest (scikit-learn).
 
@@ -21,9 +21,9 @@ pip install -r requirements.txt
 python churn_classification.py --data WA_Fn-UseC_-Telco-Customer-Churn.csv
 ```
 
-Takes about 2â€“3 minutes. Outputs:
-- `figures/` â€“ EDA plots, confusion matrices, ROC curves, F1 comparison, feature importance
-- `results/` â€“ test-set metrics (`results.csv`), best hyperparameters, fairness check
-- `run_log.txt` â€“ console output of the last run
+Takes about 2-3 minutes. Outputs:
+- `figures/` - EDA plots, confusion matrices, ROC curves, F1 comparison, feature importance
+- `results/` - test-set metrics (`results.csv`), best hyperparameters, fairness check
+- `run_log.txt` - console output of the last run
 
 Dataset: [Telco Customer Churn (Kaggle)](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
